@@ -55,6 +55,7 @@ class CircTools(object):
                circtest:     circular RNA statistical testing
                primex:       circular RNA primer design tool
                nanopore:     circular RNA detection from Oxford Nanopore data
+               nanoporeqc:   quality control and visualization for nanopore module results
                padlock:      circular RNA padlock probe design tool
                sirna:        circular RNA siRNA design tool
                reconstruct:  circular RNA reconstruction
@@ -296,7 +297,7 @@ class CircTools(object):
                            nargs='+'
                            )
 
-        
+
         group.add_argument("-p",
                            "--product-size",
                            dest="product_size",
@@ -427,7 +428,7 @@ class CircTools(object):
                            required=False,
                            nargs='+'
                            )
-        
+
         group.add_argument("-GL",
                            "--genes-file",
                            dest="gene_list_file",
@@ -453,7 +454,7 @@ class CircTools(object):
                            default=False,
                            action='store_true'
                            )
-        
+
         group.add_argument("-n",
                            "--num-pairs",
                            dest="num_pairs",
@@ -469,7 +470,7 @@ class CircTools(object):
                            type=int,
                            default=2
                            )
-        
+
         group.add_argument("-svg",
                            "--no-svg",
                            dest="svg",
@@ -530,7 +531,7 @@ class CircTools(object):
                                 "rn = Rattus norvegicus, mm = Mus musculus, hs = Homo sapiens, ss = Sus scrofa, cl = Canis lupus familiaris",
                            choices=("mm", "rn", "hs", "ss", "cl")
                            )
-        
+
         group.add_argument("-TS",
                            "--target_organism",
                            dest="target_species",
@@ -578,7 +579,7 @@ class CircTools(object):
                            required=False,
                            nargs='+'
                            )
-        
+
         group.add_argument("-GL",
                            "--genes-file",
                            dest="gene_list_file",
@@ -595,7 +596,7 @@ class CircTools(object):
                            required=False,
                            nargs='+'
                            )
-        
+
         group.add_argument("-hg19",
                            "--hg19",
                            dest="hg19_conversion",
@@ -604,7 +605,7 @@ class CircTools(object):
                            default=False,
                            action='store_true'
                            )
-        
+
         group.add_argument("-mm10",
                            "--mm10",
                            dest="mm10_conversion",
@@ -613,7 +614,7 @@ class CircTools(object):
                            default=False,
                            action='store_true'
                            )
-        
+
         group.add_argument("-pairwise_flag",
                            "--pairwise_flag",
                            dest="pairwise_flag",
@@ -909,8 +910,8 @@ class CircTools(object):
         group.add_argument("-cql", "--list_ciriquant", nargs="+", dest="list_ciriquant", help="Two-column tab-separated text file with list of CIRIquant output files. First column is sample ID and second column is full path to .ciri output file")
         group.add_argument("-S", "--cleanup", dest="cleanup", help="String to be removed from each sample name so that the names of Circtools and CIRIquant are the same [Default: \"_STARmapping.*Chimeric.out.junction\"]", default="*Chimeric.out.junction")
         parser.add_argument_group(group)
-        
-        
+
+
         # Pre-parse validation for missing '@' prefixes and missing values
 
         argv = sys.argv[2:]  # skip "circtools detect"
@@ -970,7 +971,7 @@ class CircTools(object):
                          sys.exit(1)
 
 
-        
+
 
         args = parser.parse_args(sys.argv[2:])
 
@@ -1259,6 +1260,64 @@ class CircTools(object):
         import quickcheck.quickcheck
         quickcheck_instance = quickcheck.quickcheck.QuickCheck(args, program_name, version)
         quickcheck_instance.run_module()
+
+    @staticmethod
+    def nanoporeqc():
+        parser = argparse.ArgumentParser(
+            description="Quality control for circtools nanopore results"
+            )
+
+        group = parser.add_argument_group("Required")
+
+        group.add_argument(
+            "-i",
+            "--input-dirs",
+            dest="input_dirs",
+            nargs="+",
+            required=True,
+            help="Paths to one or more circtools nanopore output directories, separated by spaces"
+        )
+
+        group.add_argument(
+            "-l",
+            "--logs",
+            dest="log_files",
+            nargs="+",
+            required=True,
+            help="Paths to SLURM output log files"
+        )
+
+        group = parser.add_argument_group("Optional inputs")
+
+        group.add_argument(
+            "-f",
+            "--fastq",
+            dest="fastq_files",
+            nargs="+",
+            required=False,
+            help="Optional raw Nanopore FASTQ files, one per sample"
+        )
+
+        group = parser.add_argument_group("Output options")
+
+        group.add_argument(
+            "-o",
+            "--output-directory",
+            dest="output_directory",
+            default="./",
+            help="Directory for QC results [Default: ./]"
+        )
+
+        args = parser.parse_args(sys.argv[2:])
+
+        sys.path.append(os.path.join(os.path.dirname(__file__)))
+
+        import nanopore_qc.nanopore_qc
+
+        qc_instance = nanopore_qc.nanopore_qc.NanoporeQC(
+            args, program_name, version
+        )
+        qc_instance.run_module()
 
     @staticmethod
     def reconstruct():
