@@ -55,6 +55,7 @@ class CircTools(object):
                circtest:     circular RNA statistical testing
                primex:       circular RNA primer design tool
                nanopore:     circular RNA detection from Oxford Nanopore data
+               nanoporeqc:   quality control and visualization for nanopore module results
                padlock:      circular RNA padlock probe design tool
                sirna:        circular RNA siRNA design tool
                reconstruct:  circular RNA reconstruction
@@ -1259,6 +1260,64 @@ class CircTools(object):
         import quickcheck.quickcheck
         quickcheck_instance = quickcheck.quickcheck.QuickCheck(args, program_name, version)
         quickcheck_instance.run_module()
+
+    @staticmethod
+    def nanoporeqc():
+        parser = argparse.ArgumentParser(
+            description="Quality control for circtools nanopore results"
+            )
+
+        group = parser.add_argument_group("Required")
+
+        group.add_argument(
+            "-i",
+            "--input-dirs",
+            dest="input_dirs",
+            nargs="+",
+            required=True,
+            help="Paths to one or more circtools nanopore output directories, separated by spaces"
+        )
+
+        group.add_argument(
+            "-l",
+            "--logs",
+            dest="log_files",
+            nargs="+",
+            required=True,
+            help="Paths to SLURM output log files"
+        )
+
+        group = parser.add_argument_group("Optional inputs")
+
+        group.add_argument(
+            "-f",
+            "--fastq",
+            dest="fastq_files",
+            nargs="+",
+            required=False,
+            help="Optional raw Nanopore FASTQ files, one per sample"
+        )
+
+        group = parser.add_argument_group("Output options")
+
+        group.add_argument(
+            "-o",
+            "--output-directory",
+            dest="output_directory",
+            default="./",
+            help="Directory for QC results [Default: ./]"
+        )
+
+        args = parser.parse_args(sys.argv[2:])
+
+        sys.path.append(os.path.join(os.path.dirname(__file__)))
+
+        import nanopore_qc.nanopore_qc
+
+        qc_instance = nanopore_qc.nanopore_qc.NanoporeQC(
+            args, program_name, version
+        )
+        qc_instance.run_module()
 
     @staticmethod
     def reconstruct():
