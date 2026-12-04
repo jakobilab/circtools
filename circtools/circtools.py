@@ -297,7 +297,7 @@ class CircTools(object):
                            nargs='+'
                            )
 
-
+        
         group.add_argument("-p",
                            "--product-size",
                            dest="product_size",
@@ -428,7 +428,7 @@ class CircTools(object):
                            required=False,
                            nargs='+'
                            )
-
+        
         group.add_argument("-GL",
                            "--genes-file",
                            dest="gene_list_file",
@@ -454,7 +454,7 @@ class CircTools(object):
                            default=False,
                            action='store_true'
                            )
-
+        
         group.add_argument("-n",
                            "--num-pairs",
                            dest="num_pairs",
@@ -470,7 +470,7 @@ class CircTools(object):
                            type=int,
                            default=2
                            )
-
+        
         group.add_argument("-svg",
                            "--no-svg",
                            dest="svg",
@@ -531,7 +531,7 @@ class CircTools(object):
                                 "rn = Rattus norvegicus, mm = Mus musculus, hs = Homo sapiens, ss = Sus scrofa, cl = Canis lupus familiaris",
                            choices=("mm", "rn", "hs", "ss", "cl")
                            )
-
+        
         group.add_argument("-TS",
                            "--target_organism",
                            dest="target_species",
@@ -579,7 +579,7 @@ class CircTools(object):
                            required=False,
                            nargs='+'
                            )
-
+        
         group.add_argument("-GL",
                            "--genes-file",
                            dest="gene_list_file",
@@ -596,7 +596,7 @@ class CircTools(object):
                            required=False,
                            nargs='+'
                            )
-
+        
         group.add_argument("-hg19",
                            "--hg19",
                            dest="hg19_conversion",
@@ -605,7 +605,7 @@ class CircTools(object):
                            default=False,
                            action='store_true'
                            )
-
+        
         group.add_argument("-mm10",
                            "--mm10",
                            dest="mm10_conversion",
@@ -614,7 +614,7 @@ class CircTools(object):
                            default=False,
                            action='store_true'
                            )
-
+        
         group.add_argument("-pairwise_flag",
                            "--pairwise_flag",
                            dest="pairwise_flag",
@@ -910,8 +910,8 @@ class CircTools(object):
         group.add_argument("-cql", "--list_ciriquant", nargs="+", dest="list_ciriquant", help="Two-column tab-separated text file with list of CIRIquant output files. First column is sample ID and second column is full path to .ciri output file")
         group.add_argument("-S", "--cleanup", dest="cleanup", help="String to be removed from each sample name so that the names of Circtools and CIRIquant are the same [Default: \"_STARmapping.*Chimeric.out.junction\"]", default="*Chimeric.out.junction")
         parser.add_argument_group(group)
-
-
+        
+        
         # Pre-parse validation for missing '@' prefixes and missing values
 
         argv = sys.argv[2:]  # skip "circtools detect"
@@ -971,7 +971,7 @@ class CircTools(object):
                          sys.exit(1)
 
 
-
+        
 
         args = parser.parse_args(sys.argv[2:])
 
