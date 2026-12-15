@@ -1,21 +1,25 @@
 Nanopore module [New in 2.0]
 ********************************************************
 
-The circtools nanopore module is designed to process
+The ``circtools nanopore`` module is designed to process Oxford Nanopore long-read sequencing datasets to detect and characterize full-length circular RNAs (circRNAs) and resolve their internal exon-intron structures. By handling rolling-circle amplification (RCA) concatemers (>5 kb) that span circular transcripts multiple times, the module identifies repeated back-splice junctions (BSJs) within a single read as direct physical evidence of circularity, distinguishing authentic circRNAs from linear artifacts or random ligation events.
 
+While originally built upon the workflow developed for the circNick-LRS and circPanel-LRS protocols described in `Rahimi et al. (2021) <https://doi.org/10.1038/s41467-021-24975-z>`_ (`GitHub repository <https://github.com/omiics-dk/long_read_circRNA>`_), ``circtools nanopore`` performs reliably across multiple Nanopore circRNA library preparation and enrichment strategies (including CIRI-long protocols). The original codebase has been thoroughly modernized in Python 3 to replace legacy Perl scripts, reduce maintenance overhead, and introduce multi-threaded parallelization across core workflow steps—yielding a 3- to 4-fold runtime speedup over the original implementation.
 
-
-``circtools nanopore`` requires sequencing reads that have been produced using the protocol outlined in `Rahimi et al. (2021) <https://doi.org/10.1038/s41467-021-24975-z>`_. Specifically, OxFord Nanopore sequencing reds from this protocol will cover circular RNAs over their full length once or even multiple times. The circtools ``circtools nanopore`` module is based on code published as part of the `Rahimi et al. (2021) <https://doi.org/10.1038/s41467-021-24975-z>`_ study (`GitHub repository <https://github.com/omiics-dk/long_read_circRNA>`_). The original code has been thoroughly updated and the ``circtools nanopore`` module now provides support for `hg38` and `mm10` through a completely new reference data retrieval system that automatically downloads and postprocesses reference data from public databases such as Genome Browser and ENSEMBL without the need for short-term links to private online drives. This new system also enables easy addition of other model species as long as they are supported by ENSEMBL and the Genome Browser. Moreover, Perl scripts were replaced by new implementations in Python3 to seamlessly integrate in the circtools 2.0 software framework and reduce the overall software maintenance burden.
+In addition, ``circtools nanopore`` features a new automated reference data retrieval and post-processing system backed by public repositories (UCSC Genome Browser and ENSEMBL), eliminating reliance on short-lived private drive links. Out of the box, the module supports human (``hg38``, ``hg19``), mouse (``mm10``, ``mm9``), pig (``susScr11``), rat (``rn6``, ``rn7``), and dog (``canFam6``), and can be easily extended to any additional species available in ENSEMBL and the UCSC Genome Browser via YAML configuration files.
 
 
 Required tools and packages
 --------------------------------
-``nanopore`` depends several external tools, namely
+``nanopore`` depends on several external tools:
 
-* `Nanofilt <https://github.com/wdecoster/nanofilt/releases>`_: Quality filtering of Nanopore data
-* `bedtools <https://github.com/arq5x/bedtools2/releases>`_: Genome arithmetics
-* `pblat <https://github.com/icebert/pblat/releases>`_: Alignment of Nanopore reads
-* `samtools <https://github.com/samtools/samtools/releases>`_: Alignment manipulation
+- `NanoFilt <https://github.com/wdecoster/nanofilt/releases>`_: Quality filtering of Nanopore data
+- `bedtools <https://github.com/arq5x/bedtools2/releases>`_: Genome arithmetics
+- `pblat <https://github.com/icebert/pblat/releases>`_: Alignment of Nanopore reads
+- `samtools <https://github.com/samtools/samtools/releases>`_: Alignment manipulation
+
+.. note::
+
+    If the official multi-architecture Docker image (supporting both ``amd64`` Linux and ``arm64`` Apple Silicon) is used, all required external software and Python/R dependencies are pre-installed.
 
 
 General usage
@@ -25,7 +29,7 @@ A call to ``circtools nanopore --help`` shows all available command line flags:
 
 .. code-block:: bash
 
-    usage: circtools.py [-h] (-r | -c | -d) [-s SAMPLE] [-R REFERENCE_PATH] [-O OUTPUT_PATH] [-C {hg19,hg38,mm9,mm10}] [-t THREADS] [-D] [-k]
+    usage: circtools.py [-h] (-r | -c | -d) [-s SAMPLE] [-R REFERENCE_PATH] [-O OUTPUT_PATH] [-C {hg19,hg38,mm9,mm10,susScr11,rn6,rn7,canFam6}] [-t THREADS] [-D] [-k]
 
     circular RNA detection in Oxford Nanopore data
 
@@ -42,31 +46,24 @@ A call to ``circtools nanopore --help`` shows all available command line flags:
                             Provide a path for where the reference data is located. Default is './data'.
       -O OUTPUT_PATH, --output OUTPUT_PATH
                             Provide a path for where the output data is stored.
-      -C {hg19,hg38,mm9,mm10}, --config {hg19,hg38,mm9,mm10}
-                            Required. Select which genome build the sample that is from, and specify which genome reference files should be used.
+      -C {hg19,hg38,mm9,mm10,susScr11,rn6,rn7,canFam6}, --config {hg19,hg38,mm9,mm10,susScr11,rn6,rn7,canFam6}
+                            Required. Select which genome build the sample is from, and specify which genome reference files should be used.
       -t THREADS, --threads THREADS
                             Number of threads for parallel steps. Default: 4.
       -D, --dry-run         Perform all of the input checks without starting the detection scripts.
       -k, --keep-temp       Keep all of the temporary files.
 
 
-
-
 Setup: Check if external software is available
-^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. note::
-
-    If the Docker image is used all required software is already installed within the image.
-
-
-In order to check if the external software has been installed correctly and can be used by the nanopore module a check can be run:
+To verify that all external software dependencies are installed and accessible on your ``$PATH``, run:
 
 .. code-block:: bash
 
     circtools nanopore -c
 
-This should produce the following output, indicating tat software is accessible:
+This produces the following output when all dependencies are found:
 
 .. code-block:: bash
 
@@ -77,7 +74,7 @@ This should produce the following output, indicating tat software is accessible:
 
     All of the expected software requirements are present!
 
-Should software not be installed, e.g. pblat, an error message is shown:
+If a required binary is missing (for example, ``pblat``), an error message is reported:
 
 .. code-block:: bash
 
@@ -91,16 +88,17 @@ Should software not be installed, e.g. pblat, an error message is shown:
 
 
 Step 1: Download required data
-^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
 .. code-block:: bash
 
     circtools nanopore -d -R reference/ -C hg38
 
-Here the reference data will be downloaded into in the folder ``reference/`` and we are download all require files for the human genome, build `hg38`. The folder will be automatically created if it does not exist. For each reference genome, a suitable sub-folder will be created, e.g. `hg38` which contains all required and post-processed files. All downloads are linking to public sources, such as the `Genome Browser <https://genome.ucsc.edu/>`_; links are stored in YAML files available in the `GitHub repository <https://github.com/jakobilab/circtools/tree/master/circtools/nanopore/config>`_.
+This command downloads and post-processes all required reference files for the human genome build ``hg38`` into ``reference/hg38/`` (creating directories automatically if they do not exist). Download URLs link directly to public databases such as the `UCSC Genome Browser <https://genome.ucsc.edu/>`_ and ENSEMBL, and are defined in YAML files stored in the `GitHub repository <https://github.com/jakobilab/circtools/tree/master/circtools/nanopore/config>`_.
 
-We are welcoming pull requests for additional genome builds!
+Pull requests adding YAML configurations for additional species and genome builds are welcome!
 
-The download progress is visible in the command line together with automatic post-processing:
+The download progress and automatic post-processing steps are displayed in the terminal:
 
 .. code-block:: bash
 
@@ -123,7 +121,7 @@ The download progress is visible in the command line together with automatic pos
     Unpacking.
     Done.
 
-In the above example, the folder ``reference/hg38/`` should now contain the following files occupying around 8GB of disk space.
+For ``hg38``, the resulting ``reference/hg38/`` directory occupies approximately 8 GB of disk space and contains:
 
 .. code-block:: bash
 
@@ -139,18 +137,19 @@ In the above example, the folder ``reference/hg38/`` should now contain the foll
     refFlat.csv.sort.bed
     refFlat.csv.unique.bed
 
-The file names are identical for each genome build, only the folder name indicates which genome is stored in each folder.
+The standardized file names are identical across all genome builds, separated by their genome-specific subdirectory.
+
 
 Step 2: Run the nanopore pipeline
-^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-To run the main workflow of the ``circtools nanopore`` module, users need to specify the reference genome (``-R reference/``), output path (``-O results/``), and the FASTQ file containing the Oxford Nanopore reads (``-s human_nanopore.fastq.gz``). An example dataset consisting of `100k human brain nanopore reads is available for download <https://github.com/jakobilab/circtools/raw/refs/heads/master/tests/data/human_nanopore.fastq.gz>`_. The ``--threads 16`` argument is optional, but can be supplied to speed up processing by using multiple CPU threads, in this case 16 threads:
+To run the main detection workflow, specify the reference directory (``-R reference/``), genome build (``-C hg38``), output directory (``-O results/``), and input gzipped FASTQ file (``-s human_nanopore.fastq.gz``). An example dataset consisting of `100k human brain Nanopore reads is available for download <https://github.com/jakobilab/circtools/raw/refs/heads/master/tests/data/human_nanopore.fastq.gz>`_. Supplying ``--threads`` enables parallel execution across multiple CPU cores:
 
 .. code-block:: bash
 
     circtools.py nanopore -r -s human_nanopore.fastq.gz -R reference/ -C hg38 -O results/ --threads 16
 
-The pipeline outputs a number of output files, specifically:
+The pipeline generates several output files prefixed with the sample name:
 
 .. code-block:: bash
 
@@ -173,7 +172,15 @@ The pipeline outputs a number of output files, specifically:
     human_nanopore.scan.Potential_multi-round_circRNA.psl.annot.bed
     human_nanopore.scan.Potential_multi-round_circRNA.psl.annot.count.txt
 
-The files are prefixed with the sample name (input FASTQ file name minus extension) and are named intuitively. The main output file has the suffix `circRNA_candidates.annotated.txt` and contains the list of circRNAs detected in the run. Specifically, the files contains the following columns for each circRNA:
+Output files
+------------
+
+- ``*.circRNA_candidates.annotated.txt``: Primary output table listing all detected full-length circRNA candidates, genomic coordinates, BSJ read support, and coverage metrics.
+- ``*.Potential_multi-round_circRNA.fa``: FASTA sequences of candidate concatemeric reads spanning the circRNA multiple times (averaging ~2 rounds per read).
+- ``*.novel.cryptic.spliced.exons.txt`` & ``*.novel.exons.2reads.*``: Annotated cryptic exons, internal alternative splicing events, and exon phasing tables resolved from full-length reads.
+- ``*.scan.circRNA.psl.split.merge.flank2.allExons.*reads.bed``: BED tracks filtered by minimum BSJ read support thresholds (2, 3, 5, 10, 20, and 50 reads) for genome browser visualization.
+
+The main output file (``*.circRNA_candidates.annotated.txt``) contains the following 19 columns:
 
 .. code-block:: bash
 
@@ -197,3 +204,12 @@ The files are prefixed with the sample name (input FASTQ file name minus extensi
     18  max_exon_adjust
     19  mean_exon_adjust
 
+
+Benchmark performance
+---------------------
+
+In published benchmarks (`Kulkarni et al., BMC Bioinformatics 2026 <https://doi.org/10.1186/s12859-026-06517-w>`_), ``circtools nanopore`` was evaluated against `CIRI-long <https://doi.org/10.1038/s41587-021-00842-6>`_ across independent mouse and human Nanopore datasets generated with distinct library preparation protocols:
+
+- **Higher sensitivity and F1-score**: On mouse data (CRR19420, ``mm10``), ``circtools nanopore`` identified 8,128 unique circRNAs (vs. 1,993 for CIRI-long), achieving an F1-score of **0.868** (recall 0.95, precision 0.80) compared to **0.076** for CIRI-long. On human brain data (SRR13225505, ``hg38``), it recovered 16,836 unique circRNAs (vs. 224 for CIRI-long), achieving an F1-score of **0.749** (recall 0.69, precision 0.82) compared to **0.428** for CIRI-long.
+- **High splice-site and database validation**: Across benchmark datasets, 93%–98% of circRNAs detected by ``circtools nanopore`` exhibited canonical ``AGGT`` back-splice motifs (vs. 76% for CIRI-long), with 77%–80% of exclusive calls independently confirmed in `circAtlas 3.0 <https://doi.org/10.1093/nar/gkad770>`_.
+- **Parallelized runtime efficiency**: Python 3 refactoring and multi-threaded execution reduced runtimes by 3- to 4-fold compared to the original implementation (completing in 25 minutes on CRR19420 and 77 minutes on SRR13225505 using 100 threads).
