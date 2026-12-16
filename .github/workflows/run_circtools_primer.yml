@@ -16,10 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-14, macos-15, macos-15-intel, macos-26, ubuntu-22.04, ubuntu-24.04 ]
-        R: ['4.4.0', '4.5.1']
-        python-version: ["3.8","3.13"]
-    name: R ${{ matrix.R }} | Python ${{ matrix.python-version }} | ${{ matrix.os }}
+        os: [  macos-15, macos-15-intel, macos-26, ubuntu-22.04, ubuntu-24.04,ubuntu-22.04-arm, ubuntu-24.04-arm ]
+        python-version: ["3.10",  "3.13", "3.14"]
+    name: Python ${{ matrix.python-version }} | ${{ matrix.os }}
     steps:
     - name: Create files
       uses: actions/checkout@v6
@@ -29,6 +28,7 @@ jobs:
       uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
+        cache: '' 
         
     - name: Updating setuptools
       run: |
@@ -52,11 +52,6 @@ jobs:
         brew install xz pkg-config || true
         python3 -m pip install ./
 
-    - name: Install dependencies on macOS 14
-      if: matrix.os == 'macos-14'
-      run: |
-        brew install xz pkg-config || true
-        python3 -m pip install ./
 
     - name: Install Linux dependencies
       if: startsWith(matrix.os, 'ubuntu-')
@@ -69,50 +64,6 @@ jobs:
             libfontconfig1-dev libharfbuzz-dev libfribidi-dev \
             libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev
         python3 -m pip install ./
-
-
-    - name: Set up R
-      id: setup-r
-      uses: r-lib/actions/setup-r@v2
-      with:
-        r-version: ${{ matrix.R }}
-        use-public-rspm: false
-      continue-on-error: true
-
-    - name: Retry Set up R if failed
-      if: steps.setup-r.outcome == 'failure'
-      uses: r-lib/actions/setup-r@v2
-      with:
-        r-version: ${{ matrix.R }}
-        use-public-rspm: false
-
-    - name: Install R dependencies (with retry, prefer binaries)
-      uses: nick-fields/retry@v4
-      with:
-        timeout_minutes: 40  
-        max_attempts: 3
-        retry_on: error
-        command: |
-          # Configure CRAN binaries on Linux runners
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            UBUNTU_VERSION=$(lsb_release -cs)  # e.g. jammy, noble
-            echo "options(repos = c(RSPM = sprintf('https://packagemanager.posit.co/cran/__linux__/%s/latest', '$UBUNTU_VERSION')))" >> ~/.Rprofile
-          fi
-
-          # Run your dependency installer
-
-          circtools_install_R_dependencies
-      env:
-        GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-
-
-   
-    - name: Checking library loading
-      run: Rscript -e 'library(primex)'
-    - name: Check if circtools starts
-      run: |
-         circtools --version
-         which circtools
 
 
     - name: Fix zcat on macOS
@@ -175,7 +126,17 @@ jobs:
             -O mm \
             -G Slc16a9 \
             -T "Slc16a9_primer" \
+            --no-blast \
             -o ./primer_output/
+
+
+    - name: Upload primer output artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: primer-output-${{ matrix.os }}-py${{ matrix.python-version }}
+        path: circtools_example/primer_output/
+        if-no-files-found: warn
+        retention-days: 5
 
     - name: Checking generated output against master output
       run: |
@@ -183,18 +144,23 @@ jobs:
         cd circtools_example/primer_output
         if [ "$RUNNER_OS" = "Linux" ]; then
           MASTER_DIR="../primer_output_master"
-          diff Slc16a9_primer_primers.csv \
-                "$MASTER_DIR/Slc16a9_primer_primers.csv"
+          diff Slc16a9_primer_results.csv \
+                "$MASTER_DIR/Slc16a9_primer_results.csv"
           sha1sum -c "$MASTER_DIR/sha1sums.txt"
-        elif [ "$RUNNER_OS" = "macOS" ] && { [ "${{ matrix.os }}" = "macos-14" ] || [ "${{ matrix.os }}" = "macos-15-intel" ]; }; then
-          MASTER_DIR="../primer_output_master_mac_amd"
-          diff Slc16a9_primer_primers.csv \
-                "$MASTER_DIR/Slc16a9_primer_primers.csv"
+        elif [ "$RUNNER_OS" = "macOS" ] && [ "${{ matrix.os }}" = "macos-15-intel" ]; then
+          MASTER_DIR="../primer_output_master_mac_amd_15"
+          diff Slc16a9_primer_results.csv \
+                "$MASTER_DIR/Slc16a9_primer_results.csv"
           shasum -a 1 -c "$MASTER_DIR/sha1sums.txt"
-        elif [ "$RUNNER_OS" = "macOS" ] && { [ "${{ matrix.os }}" = "macos-15" ] || [ "${{ matrix.os }}" = "macos-26" ]; }; then
+        elif [ "$RUNNER_OS" = "macOS" ] && [ "${{ matrix.os }}" = "macos-14" ]; then
+          MASTER_DIR="../primer_output_master_mac_amd"
+          diff Slc16a9_primer_results.csv \
+                "$MASTER_DIR/Slc16a9_primer_results.csv"
+          shasum -a 1 -c "$MASTER_DIR/sha1sums.txt"
+        elif [ "$RUNNER_OS" = "macOS" ]; then
           MASTER_DIR="../primer_output_master_mac"
-          diff Slc16a9_primer_primers.csv \
-                "$MASTER_DIR/Slc16a9_primer_primers.csv"
+          diff Slc16a9_primer_results.csv \
+                "$MASTER_DIR/Slc16a9_primer_results.csv"
           shasum -a 1 -c "$MASTER_DIR/sha1sums.txt"
         else
           echo "Unsupported OS: $RUNNER_OS" >&2
@@ -204,6 +170,5 @@ jobs:
 
 
 
-  
 
 

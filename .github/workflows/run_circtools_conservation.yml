@@ -16,10 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-14, macos-15, macos-15-intel, macos-26, ubuntu-22.04, ubuntu-24.04 ]
-        R: ['4.4.0', '4.5.1']
-        python-version: ["3.8",  "3.13"]
-    name: R ${{ matrix.R }} | Python ${{ matrix.python-version }} | ${{ matrix.os }}
+        os: [ubuntu-24.04-arm ,ubuntu-22.04-arm ,macos-15, macos-15-intel, macos-26, ubuntu-22.04, ubuntu-24.04]
+        python-version: ["3.10",  "3.13", "3.14"]
+    name: Python ${{ matrix.python-version }} | ${{ matrix.os }}
     steps:
     - name: Create files
       uses: actions/checkout@v6
@@ -30,6 +29,7 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
         cache: ''
+        
     - name: Updating setuptools
       run: |
          python3 -m pip install -U pip setuptools
@@ -52,11 +52,6 @@ jobs:
         brew install xz pkg-config || true
         python3 -m pip install ./
 
-    - name: Install dependencies on macOS 14
-      if: matrix.os == 'macos-14'
-      run: |
-        brew install xz pkg-config || true
-        python3 -m pip install ./
 
     - name: Install Linux dependencies
       if: startsWith(matrix.os, 'ubuntu-')
@@ -121,24 +116,33 @@ jobs:
         if [ -f annotation.gtf.gz ]; then gunzip -f annotation.gtf.gz; fi
         ls -lh
 
+    - name: Stagger external API load across matrix jobs
+      shell: bash
+      run: sleep $(( ${{ strategy.job-index }} * 20 ))
+
     - name: Run conservation with PDF output
+      uses: nick-fields/retry@v4
       env:
-        MPLBACKEND: pdf
+        MPLBACKEND: Agg
         MPLCONFIGDIR: ${{ github.workspace }}/.mplconfig
-      run: |
-        cd circtools_example
-        mkdir -p conservation/temp "$MPLCONFIGDIR"
-        export MPLBACKEND=Agg
-        circtools conservation \
-          -d ./circtools_ci_master/CircCoordinates \
-          -f ./genome.fa \
-          -g ./annotation.gtf \
-          -O mm \
-          -G Map3k5 \
-          -o ./conservation/ \
-          -t ./conservation/temp/ \
-          -TS hs \
-          -pairwise
+      with:
+        timeout_minutes: 15
+        max_attempts: 4
+        retry_wait_seconds: 45
+        retry_on: error
+        command: |
+          cd circtools_example
+          mkdir -p conservation/temp "$MPLCONFIGDIR"
+          circtools conservation \
+            -d ./circtools_ci_master/CircCoordinates \
+            -f ./genome.fa \
+            -g ./annotation.gtf \
+            -O mm \
+            -G Map3k5 \
+            -o ./conservation/ \
+            -t ./conservation/temp/ \
+            -TS hs \
+            -pairwise
 
 
     - name: Checking generated output against master output

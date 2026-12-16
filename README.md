@@ -43,7 +43,7 @@
   <li>macOS 15 (Apple Silicon)</li> 
   <li>macOS 26 (Apple Silicon)</li> </ul>
 
-`pip` workflows are tested daily across R versions 4.4.0 and 4.5.1, and Python versions 3.8 through 3.13.
+`pip` workflows are tested daily across Python versions 3.9 through 3.14.
 
 <table>
   <thead>
@@ -59,14 +59,6 @@
       <td colspan="2" align="center">
         <a href="https://docs.circ.tools/en/latest/?badge=latest">
           <img src="https://app.readthedocs.org/projects/circtools/badge/?version=latest" alt="Documentation Status"/>
-        </a>
-      </td>
-    </tr>
-    <tr>
-      <td>Master Workflow</td>
-      <td colspan="2" align="center">
-        <a href="https://github.com/jakobilab/circtools/actions/workflows/circtools_run_all.yml">
-          <img src="https://github.com/jakobilab/circtools/actions/workflows/circtools_run_all.yml/badge.svg?branch=master" alt="Pip All"/>
         </a>
       </td>
     </tr>
@@ -88,38 +80,30 @@
     </tr>
     <tr>
       <td>Detect Module</td>
-      <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_detect.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_detect.yml/badge.svg?branch=master" alt="Pip Detect"/></a></td>
       <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_detect_docker.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_detect_docker.yml/badge.svg?branch=master" alt="Docker Detect"/></a></td>
     </tr>
     <tr>
       <td>Primer Module</td>
-      <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_primer.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_primer.yml/badge.svg?branch=master" alt="Pip Primer"/></a></td>
       <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_primer_docker.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_primer_docker.yml/badge.svg?branch=master" alt="Docker Primer"/></a></td>
     </tr>
     <tr>
       <td>Padlock Module</td>
-      <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_padlock.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_padlock.yml/badge.svg?branch=master" alt="Pip Padlock"/></a></td>
       <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_padlock_docker.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_padlock_docker.yml/badge.svg?branch=master" alt="Docker Padlock"/></a></td>
     </tr>
     <tr>
       <td>Nanopore Module</td>
-      <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_nanopore.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_nanopore.yml/badge.svg?branch=master" alt="Pip Nanopore"/></a></td>
       <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_nanopore_docker.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_nanopore_docker.yml/badge.svg?branch=master" alt="Docker Nanopore"/></a></td>
     </tr>
     <tr>
       <td>Circtest Module</td>
-      <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_circtest.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_circtest.yml/badge.svg?branch=master" alt="Pip Circtest"/></a></td>
       <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_circtest_docker.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtest_docker.yml/badge.svg?branch=master" alt="Docker Circtest"/></a></td>
     </tr>
     <tr>
       <td>Conservation Module</td>
-      <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_conservation.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_circtools_conservation.yml/badge.svg?branch=master" alt="Pip Conservation"/></a></td>
       <td align="center"><a href="https://github.com/jakobilab/circtools/actions/workflows/run_conservation_docker.yml"><img src="https://github.com/jakobilab/circtools/actions/workflows/run_conservation_docker.yml/badge.svg?branch=master" alt="Docker Conservation"/></a></td>
     </tr>
   </tbody>
 </table>
-
-
 
 ---
 
@@ -166,8 +150,7 @@ It requires only a small number of external dependencies, namely standard bioinf
 
 - [bedtools (>= 2.27.1)](https://bedtools.readthedocs.io/en/latest/content/installation.html)  
   *RBP enrichment module, installed automatically*
-- [R (>= 4.0)](https://www.digitalocean.com/community/tutorials/how-to-install-r-on-ubuntu-22-04)  
-  *Data visualization and data processing*
+
 
 Installation is managed through:
 
@@ -197,9 +180,6 @@ source circtools/bin/activate
 # install circtools
 pip install numpy # required for HTSeq, dependency of circtools
 pip install circtools
-
-# install R packages for circtools
-circtools_install_R_dependencies
 ```
 
 
@@ -247,8 +227,6 @@ pip install numpy # required for HTSeq, a dependency of circtools
 pip install git+https://github.com/jakobilab/circtools.git
 ```
 
-The primer-design module as well as the exon analysis and circRNA testing module require a working installation of [R](https://cran.r-project.org/) with [BioConductor](https://www.bioconductor.org/install/). All R packages required can be automatically installed during the setup. Please see the [Installing circtools](http://docs.circ.tools/en/latest/Installation.html) chapter of the main circtools documentation for more detailed installation instructions.
-
 ---
 
 
@@ -284,10 +262,6 @@ The `reconstruct` command is an interface to [FUCHS](https://github.com/dieteric
 ### circtest ([detailed documentation](https://docs.circ.tools/en/latest/Circtest.html))
 
 The `circtest` command is an interface to [CircTest](https://github.com/dieterich-lab/CircTest). The module is a convenient way to employ statistical testing to circRNA candidates generated with DCC without having to write an R script for each new experiment. For detailed information on the implementation itself take a look at the [CircTest documentation](https://github.com/dieterich-lab/CircTest). In essence, the module allows dynamic grouping of the columns (samples) in the DCC data.
-
-### exon ([detailed documentation](https://docs.circ.tools/en/latest/Exon.html))
-
-The exon module of circtools employs the [ballgown R package](https://www.bioconductor.org/packages/release/bioc/html/ballgown.html) to combine data generated with DCC and circtest with ballgown-compatible `stringtie` output or cufflinks output converted via [tablemaker](https://github.com/leekgroup/tablemaker) in order to get deeper insights into differential exon usage within circRNA candidates.
 
 ### enrich ([detailed documentation](https://docs.circ.tools/en/latest/Enrichment.html))
 

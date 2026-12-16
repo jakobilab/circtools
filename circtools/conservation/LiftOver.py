@@ -26,7 +26,7 @@ class liftover(object):
 
         if not os.path.exists(chain_path):
             # Try to download from UCSC
-            url = f"https://hgdownload.cse.ucsc.edu/goldenPath/{from_id}/liftOver/{chain_filename}"
+            url = f"https://hgdownload.soe.ucsc.edu/goldenPath/{from_id}/liftOver/{chain_filename}"
             print(f"Downloading chain file from {url} ...")
             response = requests.get(url, stream=True)
             if response.status_code == 200:
@@ -55,7 +55,10 @@ class liftover(object):
             else:
                 raise RuntimeError(f"Unsupported Mac architecture: {machine}")
         elif system == "Linux":
-            platform_dir = "AMD64/linux"
+            if machine in ("x86_64", "amd64"):
+                platform_dir = "AMD64/linux"
+            elif machine in ("aarch64", "arm64"):
+                platform_dir = "ARM64/linux"
         else:
             raise RuntimeError(f"Unsupported operating system: {system}")
 

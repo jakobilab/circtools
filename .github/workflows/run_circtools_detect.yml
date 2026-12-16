@@ -16,10 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-14, macos-15, macos-15-intel, macos-26, ubuntu-22.04, ubuntu-24.04 ]
-        R: ['4.4.0', '4.5.1']
-        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
-    name: R ${{ matrix.R }} | Python ${{ matrix.python-version }} | ${{ matrix.os }}
+        os: [  macos-15, macos-15-intel, macos-26, ubuntu-22.04, ubuntu-24.04,ubuntu-22.04-arm, ubuntu-24.04-arm ]
+        python-version: ["3.10",  "3.13", "3.14"]
+    name: Python ${{ matrix.python-version }} | ${{ matrix.os }}
     steps:
     - name: Create files
       uses: actions/checkout@v6
@@ -29,6 +28,7 @@ jobs:
       uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
+        cache: '' 
         
     - name: Updating setuptools
       run: |
@@ -52,11 +52,6 @@ jobs:
         brew install xz pkg-config || true
         python3 -m pip install ./
 
-    - name: Install dependencies on macOS 14
-      if: matrix.os == 'macos-14'
-      run: |
-        brew install xz pkg-config || true
-        python3 -m pip install ./
 
     - name: Install Linux dependencies
       if: startsWith(matrix.os, 'ubuntu-')
